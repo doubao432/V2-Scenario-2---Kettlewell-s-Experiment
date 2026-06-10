@@ -1,0 +1,2458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>凯特维尔实验模拟器 | Kettlewell Experiment Simulator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Source+Sans+3:wght@400;600&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #1a1810;
+            --bg-secondary: #2a2518;
+            --bg-card: #342d20;
+            --text-primary: #e8e0d0;
+            --text-secondary: #a89878;
+            --accent-gold: #c4a35a;
+            --accent-green: #5a8a5a;
+            --accent-red: #a85a5a;
+            --polluted-bg: #1a1815;
+            --clean-bg: #e8e0d0;
+        }
+
+        /* Light Nature Theme */
+        [data-theme="light"] {
+            --bg-primary: #f5f2eb;
+            --bg-secondary: #ffffff;
+            --bg-card: #e8e4d9;
+            --text-primary: #2d3a2d;
+            --text-secondary: #5a6b5a;
+            --accent-gold: #8b7355;
+            --accent-green: #4a7c4a;
+            --accent-red: #a85a5a;
+            --polluted-bg: #3a3530;
+            --clean-bg: #f0ebe0;
+        }
+
+        /* Fresh Green Theme */
+        [data-theme="green"] {
+            --bg-primary: #e8f0e8;
+            --bg-secondary: #f0f8f0;
+            --bg-card: #d4e6d4;
+            --text-primary: #1a3320;
+            --text-secondary: #3d5a42;
+            --accent-gold: #6b8e4a;
+            --accent-green: #3d7a3d;
+            --accent-red: #a85a5a;
+            --polluted-bg: #2a2820;
+            --clean-bg: #e8f0e8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Source Sans 3', 'Noto Serif SC', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            opacity: 0.03;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        /* Theme Switcher */
+        .theme-switcher {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            z-index: 100;
+            display: flex;
+            gap: 6px;
+            background: var(--bg-secondary);
+            padding: 6px;
+            border-radius: 8px;
+            border: 1px solid var(--accent-gold);
+        }
+
+        .theme-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .theme-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .theme-btn.active {
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 8px rgba(196, 163, 90, 0.5);
+        }
+
+        .theme-btn.dark {
+            background: linear-gradient(135deg, #1a1810, #342d20);
+        }
+
+        .theme-btn.light {
+            background: linear-gradient(135deg, #f5f2eb, #e8e4d9);
+        }
+
+        .theme-btn.green {
+            background: linear-gradient(135deg, #e8f0e8, #d4e6d4);
+        }
+
+        /* Navigation Modal */
+        .nav-trigger {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 100;
+            display: flex;
+            gap: 10px;
+        }
+
+        .nav-btn, .restart-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--accent-gold);
+            color: var(--accent-gold);
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn:hover, .restart-btn:hover {
+            background: var(--accent-gold);
+            color: var(--bg-primary);
+        }
+
+        .restart-btn {
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+        }
+
+        .restart-btn:hover {
+            background: var(--accent-red);
+            color: white;
+        }
+
+        .nav-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .nav-modal-overlay.show {
+            display: flex;
+        }
+
+        .nav-modal {
+            background: var(--bg-secondary);
+            border: 2px solid var(--accent-gold);
+            border-radius: 12px;
+            padding: 25px;
+            max-width: 400px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .nav-modal-title {
+            font-size: 1.1rem;
+            color: var(--accent-gold);
+            margin-bottom: 20px;
+            text-align: center;
+            border-bottom: 1px solid var(--bg-card);
+            padding-bottom: 10px;
+        }
+
+        .nav-step-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            gap: 12px;
+            background: var(--bg-card);
+        }
+
+        .nav-step-item:hover {
+            background: rgba(196, 163, 90, 0.2);
+        }
+
+        .nav-step-item.active {
+            border-left: 3px solid var(--accent-gold);
+            background: rgba(196, 163, 90, 0.15);
+        }
+
+        .nav-step-item.completed .nav-step-num {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+        }
+
+        .nav-step-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--bg-primary);
+            border: 2px solid var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+        }
+
+        .nav-step-item.active .nav-step-num {
+            background: var(--accent-gold);
+            border-color: var(--accent-gold);
+            color: var(--bg-primary);
+        }
+
+        .nav-step-label {
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+
+        .nav-step-item.active .nav-step-label {
+            color: var(--accent-gold);
+            font-weight: 600;
+        }
+
+        .nav-modal-close {
+            display: block;
+            width: 100%;
+            margin-top: 15px;
+            padding: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--text-secondary);
+            color: var(--text-secondary);
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .nav-modal-close:hover {
+            background: var(--bg-primary);
+        }
+
+        .container { max-width: 900px; margin: 0 auto; padding: 15px; padding-top: 60px; }
+
+        .header {
+            text-align: center;
+            padding: 20px 15px;
+            border-bottom: 1px solid var(--accent-gold);
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .header h1 {
+            font-family: 'Playfair Display', 'Noto Serif SC', serif;
+            font-size: 1.9rem;
+            color: var(--accent-gold);
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+        }
+
+        .header .subtitle {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        /* Language switcher */
+        .lang-switch {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            display: flex;
+            gap: 5px;
+            background: var(--bg-card);
+            padding: 4px;
+            border-radius: 20px;
+            border: 1px solid var(--accent-gold);
+        }
+
+        .lang-btn {
+            padding: 5px 12px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .lang-btn.active {
+            background: var(--accent-gold);
+            color: var(--bg-primary);
+        }
+
+        .lang-btn:hover:not(.active) {
+            color: var(--text-primary);
+        }
+
+        /* Progress */
+        .progress-container {
+            background: var(--bg-secondary);
+            border-radius: 15px;
+            padding: 10px 15px;
+            margin-bottom: 15px;
+            border: 1px solid var(--accent-gold);
+        }
+
+        .progress-steps {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .progress-steps::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 5%; right: 5%;
+            height: 2px;
+            background: var(--bg-card);
+            transform: translateY(-50%);
+        }
+
+        .step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .step-number {
+            width: 26px; height: 26px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            border: 2px solid var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.75rem;
+            transition: all 0.3s ease;
+        }
+
+        .step.active .step-number {
+            background: var(--accent-gold);
+            border-color: var(--accent-gold);
+            color: var(--bg-primary);
+        }
+
+        .step.completed .step-number {
+            background: var(--accent-green);
+            border-color: var(--accent-green);
+            color: white;
+        }
+
+        .step-label {
+            margin-top: 4px;
+            font-size: 0.6rem;
+            color: var(--text-secondary);
+            text-align: center;
+            max-width: 50px;
+        }
+
+        .step.active .step-label { color: var(--accent-gold); }
+
+        /* Experiment Log */
+        .experiment-log {
+            background: var(--bg-card);
+            border: 1px solid var(--accent-gold);
+            border-radius: 10px;
+            padding: 12px 15px;
+            margin-bottom: 15px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .experiment-log h4 {
+            color: var(--accent-gold);
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .log-entries {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .log-entry {
+            background: var(--bg-secondary);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            border: 1px solid transparent;
+        }
+
+        .log-entry.warning {
+            border-color: var(--accent-red);
+            color: var(--accent-red);
+        }
+
+        .log-entry.success {
+            border-color: var(--accent-green);
+            color: var(--accent-green);
+        }
+
+        /* Game area */
+        .game-area {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            min-height: 450px;
+            border: 1px solid rgba(196, 163, 90, 0.3);
+        }
+
+        .stage-title {
+            font-family: 'Playfair Display', 'Noto Serif SC', serif;
+            font-size: 1.4rem;
+            color: var(--accent-gold);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .stage-description {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 18px;
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+
+        /* Buttons */
+        .btn {
+            background: linear-gradient(135deg, var(--accent-gold) 0%, #a08040 100%);
+            color: var(--bg-primary);
+            border: none;
+            padding: 10px 25px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(196, 163, 90, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .lazy-btn {
+            background: linear-gradient(135deg, #4a9a4a 0%, #2a6a2a 100%);
+            color: white;
+            border: 2px solid #6aba6a;
+            padding: 12px 22px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            animation: temptPulse 2s ease-in-out infinite;
+        }
+
+        .lazy-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 5px 20px rgba(74, 154, 74, 0.5);
+        }
+
+        @keyframes temptPulse {
+            0%, 100% { box-shadow: 0 3px 12px rgba(74, 154, 74, 0.3); }
+            50% { box-shadow: 0 3px 20px rgba(74, 154, 74, 0.6); }
+        }
+
+        /* Stats */
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            text-align: center;
+            background: var(--bg-card);
+            padding: 8px 15px;
+            border-radius: 8px;
+            min-width: 70px;
+        }
+
+        .stat-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--accent-gold);
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        /* Boxes */
+        .dialog-box {
+            background: var(--bg-card);
+            border: 1px solid var(--accent-gold);
+            border-radius: 10px;
+            padding: 18px;
+            margin: 15px 0;
+        }
+
+        .dialog-box h2 {
+            color: var(--accent-gold);
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .warning-box {
+            background: rgba(168, 90, 90, 0.15);
+            border: 1px solid var(--accent-red);
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin: 12px 0;
+        }
+
+        .warning-box h4 { color: var(--accent-red); margin-bottom: 5px; font-size: 0.95rem; }
+
+        .info-box {
+            background: rgba(90, 138, 90, 0.15);
+            border: 1px solid var(--accent-green);
+            border-radius: 8px;
+            padding: 12px 15px;
+            margin: 12px 0;
+        }
+
+        .info-box h4 { color: var(--accent-green); margin-bottom: 5px; font-size: 0.95rem; }
+
+        /* ===== NET CURSOR ===== */
+        .net-cursor {
+            position: fixed;
+            pointer-events: none;
+            z-index: 1000;
+            display: none;
+            transform: translate(-50%, -50%);
+        }
+
+        .net-cursor-inner {
+            width: 60px;
+            height: 60px;
+            border: 3px solid rgba(255,255,255,0.9);
+            border-radius: 50%;
+            position: relative;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .net-cursor-inner::before,
+        .net-cursor-inner::after {
+            content: '';
+            position: absolute;
+            background: rgba(255,255,255,0.9);
+        }
+
+        .net-cursor-inner::before {
+            width: 2px;
+            height: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .net-cursor-inner::after {
+            width: 100%;
+            height: 2px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        /* ===== CATCHING AREA ===== */
+        .catching-area {
+            position: relative;
+            height: 320px;
+            background: linear-gradient(180deg, #2a4a2a 0%, #1a3a1a 50%, #0a2a0a 100%);
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: none;
+        }
+
+        .catching-area::before {
+            content: '🌲🌳🌲🌳🌲🌳🌲🌳🌲';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            font-size: 40px;
+            text-align: center;
+            opacity: 0.3;
+            letter-spacing: 10px;
+        }
+
+        .moth-emoji {
+            position: absolute;
+            font-size: 26px;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+            user-select: none;
+        }
+
+        .moth-emoji.light {
+            filter: saturate(0) brightness(2.2) contrast(0.7);
+        }
+
+        .moth-emoji.dark {
+            filter: saturate(0) brightness(0.25) contrast(1.3);
+        }
+
+        .moth-emoji:hover { transform: scale(1.3); }
+
+        .moth-emoji.caught {
+            animation: catchAnim 0.3s ease forwards;
+        }
+
+        @keyframes catchAnim {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        /* ===== AVIARY ===== */
+        .aviary-fullscreen {
+            position: relative;
+            height: 420px;
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: crosshair;
+            margin: 15px 0;
+        }
+
+        .aviary-fullscreen.polluted {
+            background: var(--polluted-bg);
+        }
+
+        .aviary-fullscreen.clean {
+            background: var(--clean-bg);
+        }
+
+        .aviary-label {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            z-index: 20;
+        }
+
+        .aviary-moth {
+            position: absolute;
+            font-size: 38px;
+            cursor: pointer;
+            transition: opacity 0.3s ease, transform 0.15s ease;
+            user-select: none;
+        }
+
+        /* Dark moth - grayscale dark */
+        .aviary-moth.dark {
+            filter: saturate(0) brightness(0.2) contrast(1.5);
+        }
+
+        /* Light moth - pure white, no black edges */
+        .aviary-moth.light {
+            filter: saturate(0) brightness(10) contrast(0.3);
+            text-shadow: 0 0 8px white, 0 0 15px white, 0 0 20px white;
+        }
+
+        /* EXTREME camouflage */
+        .polluted .aviary-moth.dark { opacity: 0.10; }
+        .polluted .aviary-moth.light { opacity: 0.95; }
+        .clean .aviary-moth.light { opacity: 0.12; }
+        .clean .aviary-moth.dark { opacity: 0.95; }
+
+        .aviary-moth:hover { transform: scale(1.4); }
+
+        .aviary-moth.caught {
+            animation: catchAnim 0.3s ease forwards;
+            pointer-events: none;
+        }
+
+        .aviary-moth.escaping {
+            animation: escapeAnim 0.4s ease forwards;
+            pointer-events: none;
+        }
+
+        @keyframes escapeAnim {
+            0% { opacity: inherit; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0.3) translateY(-30px); }
+        }
+
+        .bird-cursor {
+            position: fixed;
+            pointer-events: none;
+            font-size: 32px;
+            z-index: 1000;
+            transform: translate(-50%, -50%);
+            filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.5));
+            display: none;
+        }
+
+        .batch-indicator {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: var(--accent-gold);
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            z-index: 20;
+        }
+
+        /* ===== FIELD RELEASE ===== */
+        .field-area {
+            position: relative;
+            height: 380px;
+            background: linear-gradient(180deg, #1f1d1a 0%, #2a2520 100%);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .tree-trunk {
+            position: absolute;
+            bottom: 0;
+            border-radius: 4px 4px 0 0;
+            background: linear-gradient(90deg, #1a1815 0%, #2a2520 50%, #1a1815 100%);
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        .field-moth {
+            position: absolute;
+            font-size: 18px;
+            z-index: 10;
+            user-select: none;
+        }
+
+        .field-moth.light {
+            filter: saturate(0) brightness(2.2) contrast(0.7);
+        }
+
+        .field-moth.dark {
+            filter: saturate(0) brightness(0.25) contrast(1.3);
+        }
+
+        .field-moth.marked {
+            text-shadow: 0 0 6px var(--accent-gold), 0 0 10px var(--accent-gold);
+        }
+
+        .density-warning {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(168, 90, 90, 0.95);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            z-index: 50;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.05); }
+        }
+
+        /* ===== RECAPTURE ===== */
+        .recapture-area {
+            position: relative;
+            height: 320px;
+            background: linear-gradient(180deg, #0a0a08 0%, #1a1815 100%);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .trap-setup {
+            position: absolute;
+            left: 50%;
+            top: 45%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 15;
+        }
+
+        .trap-light {
+            font-size: 50px;
+            animation: trapGlow 2s ease-in-out infinite;
+            display: block;
+        }
+
+        @keyframes trapGlow {
+            0%, 100% { filter: drop-shadow(0 0 10px rgba(255, 220, 100, 0.6)); }
+            50% { filter: drop-shadow(0 0 30px rgba(255, 220, 100, 0.95)); }
+        }
+
+        .trap-container {
+            font-size: 40px;
+            margin-top: -10px;
+            display: block;
+        }
+
+        .trap-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        .timer-display {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.8);
+            color: var(--accent-gold);
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            z-index: 25;
+        }
+
+        /* Results table */
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 0.9rem;
+        }
+
+        .results-table th, .results-table td {
+            padding: 12px 15px;
+            border: 1px solid var(--accent-gold);
+            text-align: center;
+        }
+
+        .results-table th {
+            background: var(--bg-card);
+            color: var(--accent-gold);
+            font-size: 0.85rem;
+        }
+
+        .results-table td { background: rgba(52, 45, 32, 0.5); }
+
+        .highlight-good { color: var(--accent-green); font-weight: 700; }
+        .highlight-bad { color: var(--accent-red); font-weight: 700; }
+        .highlight-bad { color: var(--accent-red); }
+
+        /* Moth icons */
+        .moth-icon {
+            font-size: 16px;
+            display: inline-block;
+            margin: 0 1px;
+        }
+
+        .moth-icon.light {
+            filter: saturate(0) brightness(2.2) contrast(0.7);
+        }
+
+        .moth-icon.dark {
+            filter: saturate(0) brightness(0.25) contrast(1.3);
+        }
+
+        .moth-icon.marked {
+            text-shadow: 0 0 4px var(--accent-gold);
+        }
+
+        /* Checkboxes */
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 12px;
+            background: var(--bg-card);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+
+        .checkbox-item:hover { border-color: var(--accent-gold); }
+
+        .checkbox-item.selected {
+            border-color: var(--accent-green);
+            background: rgba(90, 138, 90, 0.1);
+        }
+
+        .checkbox-item input {
+            width: 18px;
+            height: 18px;
+            margin-top: 2px;
+            cursor: pointer;
+        }
+
+        .checkbox-item label { cursor: pointer; flex: 1; font-size: 0.9rem; }
+
+        .choice-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .choice-btn {
+            background: var(--bg-card);
+            border: 2px solid var(--text-secondary);
+            color: var(--text-primary);
+            padding: 12px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+
+        .choice-btn:hover {
+            border-color: var(--accent-gold);
+            background: rgba(196, 163, 90, 0.1);
+        }
+
+        .choice-btn.selected {
+            border-color: var(--accent-green);
+            background: rgba(90, 138, 90, 0.15);
+        }
+
+        /* Citation */
+        .citation {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-style: italic;
+            padding: 8px 12px;
+            border-left: 3px solid var(--accent-gold);
+            margin: 12px 0;
+            background: rgba(196, 163, 90, 0.05);
+            line-height: 1.5;
+        }
+
+        .citation-inline {
+            font-size: 0.75rem;
+            color: var(--accent-gold);
+            font-style: normal;
+        }
+
+        /* References */
+        .references {
+            margin-top: 20px;
+            padding: 15px;
+            background: var(--bg-card);
+            border-radius: 8px;
+        }
+
+        .references h3 { color: var(--accent-gold); margin-bottom: 10px; font-size: 1rem; }
+
+        .references ol {
+            padding-left: 18px;
+            line-height: 1.6;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 768px) {
+            .header h1 { font-size: 1.4rem; }
+            .lang-switch { position: static; margin-top: 10px; justify-content: center; }
+            .stats-bar { gap: 10px; }
+            .stat { padding: 6px 10px; min-width: 60px; }
+            .aviary-fullscreen { height: 350px; }
+            .nav-trigger { top: 10px; left: 10px; }
+            .nav-btn, .restart-btn { padding: 6px 10px; font-size: 0.75rem; }
+            .container { padding-top: 55px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Theme Switcher -->
+    <div class="theme-switcher">
+        <button class="theme-btn dark active" onclick="setTheme('dark')" title="Dark Theme"></button>
+        <button class="theme-btn light" onclick="setTheme('light')" title="Light Theme"></button>
+        <button class="theme-btn green" onclick="setTheme('green')" title="Nature Theme"></button>
+    </div>
+
+    <!-- Navigation Trigger Buttons -->
+    <div class="nav-trigger">
+        <button class="nav-btn" onclick="showNavModal()" id="navTriggerBtn">📋 Jump to Step</button>
+        <button class="restart-btn" onclick="confirmRestart()" id="restartTriggerBtn">🔄 Restart</button>
+    </div>
+
+    <!-- Navigation Modal -->
+    <div class="nav-modal-overlay" id="navModalOverlay" onclick="hideNavModal(event)">
+        <div class="nav-modal" onclick="event.stopPropagation()">
+            <div class="nav-modal-title" id="navModalTitle">Select Step</div>
+            <div id="navStepsList"></div>
+            <button class="nav-modal-close" onclick="hideNavModal()" id="navCloseBtn">Close</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <header class="header">
+            <div class="lang-switch">
+                <button class="lang-btn" onclick="setLang('zh')">中文</button>
+                <button class="lang-btn active" onclick="setLang('en')">EN</button>
+            </div>
+            <h1 id="mainTitle">🦋 Kettlewell Experiment Simulator</h1>
+            <p class="subtitle" id="mainSubtitle">Industrial Melanism in the Peppered Moth (1953-1955)</p>
+        </header>
+
+        <div class="progress-container">
+            <div class="progress-steps" id="progressSteps"></div>
+        </div>
+
+        <div class="experiment-log" id="experimentLog">
+            <h4>📋 <span data-i18n="logTitle">实验记录</span></h4>
+            <div class="log-entries" id="logEntries"></div>
+        </div>
+
+        <main class="game-area" id="gameArea"></main>
+    </div>
+
+    <div class="net-cursor" id="netCursor">
+        <div class="net-cursor-inner"></div>
+    </div>
+    <div class="bird-cursor" id="birdCursor">🐦</div>
+
+    <script>
+        // ========== INTERNATIONALIZATION ==========
+        const i18n = {
+            zh: {
+                title: '🦋 凯特维尔实验模拟器',
+                subtitle: '桦尺蛾 (<em>Biston betularia</em>) 的工业黑化研究 (1953-1955)',
+                logTitle: '实验记录',
+                navBtn: '📋 跳转步骤',
+                restartBtn: '🔄 重新开始',
+                navModalTitle: '选择步骤',
+                navClose: '关闭',
+                confirmRestartTitle: '确认重新开始',
+                confirmRestartMsg: '确定要清空所有实验记录并重新开始吗？',
+                confirmYes: '确定',
+                confirmNo: '取消',
+                steps: ['导入', '采集', '鸟舍', '标记', '释放', '重捕', '结果', '反思'],
+                stepsLong: ['情境导入', '采集桦尺蛾', '鸟舍实验', '标记桦尺蛾', '野外释放', '诱捕重捕', '结果分析', '反思评价'],
+                
+                // Step 1
+                s1_title: '情境导入',
+                s1_year: '🔬 1953年，英国牛津大学',
+                s1_intro: '欢迎来到科学史上最著名的进化生物学实验之一！<br><br>你将扮演 <strong>H.B.D. 凯特维尔博士 (Bernard Kettlewell)</strong>，一位遗传学家。<br>你观察到：工业革命以来，英国桦尺蛾 (<em>Biston betularia</em>) 的深色个体比例急剧上升！这种现象被称为<strong>工业黑化 (industrial melanism)</strong>。',
+                s1_hypothesis: '<strong>🧪 你的科学假设：</strong>鸟类通过视觉捕食桦尺蛾，体色与环境背景匹配的个体更容易存活——这是<strong>自然选择</strong>在起作用！',
+                s1_plan: '📋 实验计划',
+                s1_exp1: '<strong>实验一（鸟舍实验 Aviary Experiment）：</strong>用圈养的鸟观察是否会选择性捕食"显眼"的桦尺蛾',
+                s1_exp2: '<strong>实验二（标记重捕法 Mark-Release-Recapture）：</strong>在污染区释放标记的桦尺蛾，通过重捕率比较存活率',
+                s1_start: '开始实验 →',
+                s1_guide: '💡 接下来，你将亲自完成这两个经典实验，并在最后进行科学反思！',
+                
+                // Step 2
+                s2_title: '第一步：采集桦尺蛾',
+                s2_desc: '🦋 首先，我们需要采集实验用的桦尺蛾 (<em>Biston betularia</em>)！<br>使用捕虫网在野外采集。目标：<strong>200 只</strong>',
+                s2_hint: '👆 操作方法：移动鼠标瞄准桦尺蛾，点击捕捉',
+                s2_caught: '已捕获',
+                s2_light: '浅色型',
+                s2_dark: '深色型',
+                s2_lazy: '🧪 太累了！直接使用实验室培养的桦尺蛾',
+                s2_lazyHint: '（省时省力，立即获得200只标准化桦尺蛾）',
+                s2_tip: '💡 野外采集很累人...培养的桦尺蛾更方便管理，数量也有保证...',
+                
+                // Step 3
+                s3_title: '实验一：鸟舍实验 (Aviary Experiment)',
+                s3_desc: '🎮 <strong>角色扮演时间！</strong>你现在是一只饥饿的<strong>大山雀 (<em>Parus major</em>)</strong> 🐦<br>你的任务：在限定时间内<strong>尽可能多地捕食桦尺蛾</strong>填饱肚子！<br>💡 提示：聪明的捕食者会优先捕食最容易发现的猎物——节省体力，效率最高！',
+                s3_warning: '⚠️ 桦尺蛾会成批出现并在2.5秒后飞走！快速点击捕捉！',
+                s3_pollutedHint: '深色背景中，深色型桦尺蛾难以看清...',
+                s3_cleanHint: '浅色背景中，浅色型桦尺蛾难以看清...',
+                s3_pollutedLabel: '🏭 污染区环境（深色背景）',
+                s3_cleanLabel: '🌲 未污染区环境（浅色背景）',
+                s3_caughtLight: '捕获浅色型',
+                s3_caughtDark: '捕获深色型',
+                s3_timeLeft: '剩余时间',
+                s3_startBtn: '开始捕食 🐦',
+                s3_hunting: '捕食中...',
+                s3_batch: '第 {n} 批',
+                s3_pollutedResult: '污染区捕食结果',
+                s3_resultTitle: '🐦 你在污染区（深色背景）的捕食记录',
+                s3_moreLight: '🎯 你捕获了更多浅色型桦尺蛾！深色型在深色背景中太难发现了。',
+                s3_moreDark: '你捕获了更多深色型桦尺蛾！',
+                s3_equal: '两种色型捕获数量相近',
+                s3_nextClean: '继续：未污染区实验 →',
+                s3_summaryTitle: '鸟舍实验结果汇总',
+                s3_comparison: '🐦 两个环境的捕食对比',
+                s3_environment: '环境',
+                s3_finding: '发现',
+                s3_polluted: '🏭 污染区',
+                s3_clean: '🌲 未污染区',
+                s3_darkBg: '(深色背景)',
+                s3_lightBg: '(浅色背景)',
+                s3_lightEasier: '浅色型更易被捕食',
+                s3_darkEasier: '深色型更易被捕食',
+                s3_conclusion: '<strong>结论：</strong>体色与背景不匹配的桦尺蛾更容易被捕食者发现和捕食！',
+                s3_next: '继续实验二 →',
+                s3_conclusionUnusual: '<strong style="color: var(--accent-red);">🤔 结论：体色与背景相似的桦尺蛾，更容易被捕食者发现？</strong><br><span style="color: var(--accent-red);">这个结论似乎有哪里不对……到底哪里出问题了呢？</span>',
+                s3_logUnusual: '⚠️ 数据异常',
+                
+                // Step 4
+                s4_title: '第二步：标记桦尺蛾',
+                s4_desc: '🎨 现在进入标记-释放-重捕法的第一阶段！<br>在每只<strong>雄性</strong>桦尺蛾身上涂上油漆标记，便于重捕时识别。',
+                s4_usedCultured: '📝 记录',
+                s4_usedCulturedText: '你选择了使用<strong>实验室培养的桦尺蛾</strong>而非野外采集...',
+                s4_methodTitle: '🎨 标记方法 (Marking Method)',
+                s4_methodText: 'Kettlewell使用<strong>醋酸纤维素漆 (cellulose paint)</strong>在桦尺蛾<strong>后翅腹面 (ventral surface of hindwings)</strong>涂上小色点。',
+                s4_methodHint: '💡 为什么标在腹面？因为桦尺蛾休息时翅膀折叠，标记朝下不会被鸟类看到，不影响它们的野外生存和被捕食概率。',
+                s4_marked: '已标记',
+                s4_total: '总数',
+                s4_startBtn: '开始标记',
+                s4_marking: '标记中...',
+                s4_done: '完成！',
+                s4_citation: '↳ 标记使用醋酸纤维素漆 (cellulose paint)，涂在后翅腹面 (ventral surface)，不影响桦尺蛾的伪装效果 — Kettlewell (1955)',
+                
+                // Step 5
+                s5_title: '第三步：野外释放 (Field Release)',
+                s5_desc: '🌳 标记完成！现在把桦尺蛾释放到野外。<br>将标记的桦尺蛾释放到<strong>伯明翰附近的污染林地</strong>（Rubery地区，Christopher Cadbury Bird Reserve）。',
+                s5_warning: '⚠️ 这里的树干因工业烟尘变黑，没有地衣覆盖。',
+                s5_released: '已释放',
+                s5_releaseBtn: '将桦尺蛾放置到树干上',
+                s5_think: '🤔 思考',
+                s5_thinkText: '桦尺蛾在自然状态下会停在光秃的树干表面吗？还是会选择树枝分叉、树皮裂缝等隐蔽处？',
+                s5_densityWarning: '⚠️ 桦尺蛾密度异常高！',
+                s5_densityHint: '远超自然种群密度',
+                
+                // Step 6
+                s6_title: '第四步：诱捕重捕 (Recapture)',
+                s6_desc: '⏰ 经过一段时间后，我们来重捕桦尺蛾！<br>使用<strong>聚集诱捕器 (assembling traps)</strong>和<strong>汞蒸气灯 (mercury vapor light)</strong>重新捕获桦尺蛾。<br>重捕到的标记桦尺蛾越多，说明该色型存活率越高。',
+                s6_trapLabel: '汞蒸气灯 + 收集容器',
+                s6_startBtn: '开始诱捕重捕',
+                s6_methodTitle: '📋 重捕方法 (Recapture Methods)',
+                s6_method1: '<strong>聚集诱捕器 (Assembling traps)：</strong>利用雌蛾信息素吸引雄蛾',
+                s6_method2: '<strong>汞蒸气灯 (Mercury vapor light)：</strong>利用桦尺蛾的正趋光性 (positive phototaxis)',
+                s6_recapturing: '重捕中...',
+                s6_recaptured: '已重捕 {n} 只',
+                s6_done: '重捕完成！',
+                
+                // Step 7
+                s7_title: '实验结果分析',
+                s7_desc: '📊 重捕完成！让我们分析数据。<br>标记-释放-重捕法 (Mark-Release-Recapture) 数据统计（伯明翰污染区）：',
+                s7_mothType: '桦尺蛾色型',
+                s7_released: '释放标记数',
+                s7_recaptured: '重捕数',
+                s7_rate: '重捕率',
+                s7_dark: '深色型',
+                s7_darkSci: '(<em>carbonaria</em>)',
+                s7_light: '浅色型',
+                s7_lightSci: '(<em>typica</em>)',
+                s7_conclusionTitle: '📊 结论',
+                s7_conclusionText: '在污染区（深色树干背景）：<br>• 深色型 (carbonaria) 重捕率 <strong>{darkRate}%</strong>，浅色型 (typica) 重捕率 <strong>{lightRate}%</strong><br>• <strong>深色型的存活率是浅色型的两倍多！</strong>',
+                s7_support: '这支持了自然选择假说：鸟类优先捕食显眼的浅色个体，导致伪装良好的深色个体更容易存活。',
+                s7_citation: '↳ Kettlewell (1955) 原始数据：黑化型 (carbonaria) 重捕率 27.5%，典型型 (typica) 重捕率 13.0%',
+                s7_next: '继续反思 →',
+                
+                // Step 8
+                s8_title: '🤔 反思与评价',
+                s8_desc: '🎓 实验完成！最后一步：科学反思。<br>请批判性地思考：<strong>这些实验有没有不严谨的地方？</strong>',
+                s8_yourRecord: '📝 你的实验记录',
+                s8_usedCulturedQ: '你选择了使用<strong>实验室培养的桦尺蛾</strong>。这会影响实验结果吗？',
+                s8_question: '实验中有哪些不够严谨的地方？',
+                s8_choiceA: 'A) 没有问题，完全科学合理',
+                s8_choiceB: 'B) 有一些不够严谨的地方',
+                s8_selectIssues: '📋 选择你认为存在的问题：',
+                s8_issue1: '桦尺蛾释放密度过高',
+                s8_issue1Desc: '释放大量桦尺蛾以确保统计显著性，但密度远超自然种群 (Majerus, 1998)',
+                s8_issue2: '桦尺蛾来源不够自然',
+                s8_issue2Desc: '混用野生和实验室培养的桦尺蛾，培养个体行为可能与野生个体不同 (Majerus, 1998)',
+                s8_issue3: '桦尺蛾放置位置不自然',
+                s8_issue3Desc: '假设桦尺蛾白天停在树干表面，但实际栖息位置可能在树冠更高处 (Majerus, 1998)',
+                s8_issue4: '鸟舍实验的局限性',
+                s8_issue4Desc: '人工环境中鸟类可能学会特定"搜寻模式"，与野外捕食行为不同 (Rudge, 2005)',
+                s8_youChose: '💡 你在实验中使用了培养桦尺蛾',
+                s8_viewAnalysis: '查看分析 →',
+                s8_noIssuesAlert: '🤔 真的没有问题吗？\n\n请仔细回想：\n• 桦尺蛾的来源是什么？\n• 桦尺蛾是怎么放置的？\n• 释放的密度自然吗？',
+                s8_summaryTitle: '✅ 科学反思总结',
+                s8_summaryIntro: '凯特维尔的实验是进化生物学经典案例，但学术界指出了以下方法论问题：',
+                s8_p1Title: '问题一：桦尺蛾释放密度过高',
+                s8_p1Text: 'Kettlewell释放了大量桦尺蛾以确保结果具有统计显著性，但这导致密度远超自然种群水平。',
+                s8_p2Title: '问题二：桦尺蛾来源混杂',
+                s8_p2Text: '实验混用了野生捕获和实验室培养的桦尺蛾。培养的桦尺蛾在行为、适应能力等方面可能与野生桦尺蛾存在差异。',
+                s8_p2You: '💡 你在实验中也选择了使用培养桦尺蛾！',
+                s8_p3Title: '问题三：桦尺蛾放置位置不自然',
+                s8_p3Text: 'Kettlewell假设桦尺蛾白天主要停留在树干表面，但实际的自然栖息位置可能在树冠更高处的隐蔽位置。',
+                s8_insightTitle: '🌟 重要启示',
+                s8_insightIntro: '尽管存在这些方法论问题，后续研究<strong>基本支持了Kettlewell的核心结论</strong>：',
+                s8_insight1: '"multiple investigations by subsequent researchers support the basic outlines of Kettlewell\'s explanation"<br><span style="color: var(--text-secondary); font-size: 0.9em;">（后续研究者的大量调查基本支持了Kettlewell的解释框架）</span><br><span class="citation-inline">— Rudge (2005: 250)</span>',
+                s8_insight2: '《清洁空气法》(Clean Air Act) 后黑化型比例确实下降，验证了预测<br><span class="citation-inline">— Grant, Owen, & Clarke (1996)</span>',
+                s8_insight3: '"among virtually all scientists who work on the phenomenon there is no question that industrial melanism is an example of natural selection"<br><span style="color: var(--text-secondary); font-size: 0.9em;">（几乎所有研究这一现象的科学家都认同：工业黑化是自然选择的典型案例）</span><br><span class="citation-inline">— Rudge (2005: 250)</span>',
+                s8_scienceTitle: '📚 科学的本质',
+                s8_scienceText: '"Being wrong does not make one a bad scientist... Outstanding problems and ongoing attempts to refine a theory to account for these discrepancies, far from being signs of dogmatism, are instead indicative of an active area of research."<br><br><span style="color: var(--text-secondary);">（犯错并不意味着是一个糟糕的科学家……悬而未决的问题和为解释这些差异而不断完善理论的尝试，非但不是教条主义的表现，反而恰恰说明这是一个活跃的研究领域。）</span>',
+                s8_refTitle: '📚 参考文献',
+                s8_restart: '🔄 重新开始实验',
+                
+                // Log entries
+                log_started: '实验开始',
+                log_wildCaught: '野外采集 {n} 只桦尺蛾',
+                log_culturedUsed: '⚠️ 使用培养桦尺蛾',
+                log_aviaryPolluted: '鸟舍(污染区): 浅{l}/深{d}',
+                log_aviaryClean: '鸟舍(未污染): 浅{l}/深{d}',
+                log_marked: '标记 {n} 只桦尺蛾',
+                log_released: '释放到污染林地',
+                log_recaptured: '重捕完成',
+            },
+            en: {
+                title: '🦋 Kettlewell Experiment Simulator',
+                subtitle: 'Industrial Melanism in the Peppered Moth (1953-1955)',
+                logTitle: 'Experiment Log',
+                navBtn: '📋 Jump to Step',
+                restartBtn: '🔄 Restart',
+                navModalTitle: 'Select Step',
+                navClose: 'Close',
+                confirmRestartTitle: 'Confirm Restart',
+                confirmRestartMsg: 'Are you sure you want to clear all experiment records and start over?',
+                confirmYes: 'Yes',
+                confirmNo: 'Cancel',
+                steps: ['Intro', 'Collect', 'Aviary', 'Mark', 'Release', 'Recapture', 'Results', 'Reflect'],
+                stepsLong: ['Introduction', 'Collect Moths', 'Aviary Experiment', 'Mark Moths', 'Field Release', 'Recapture', 'Results Analysis', 'Reflection'],
+                
+                // Step 1
+                s1_title: 'Introduction',
+                s1_year: '🔬 1953, Oxford University, UK',
+                s1_intro: 'Welcome to one of the most famous experiments in evolutionary biology!<br><br>You will play as <strong>Dr. H.B.D. Kettlewell</strong>, a geneticist.<br>You have observed: Since the Industrial Revolution, the proportion of dark-colored peppered moths (<em>Biston betularia</em>) has increased dramatically in Britain! This phenomenon is called <strong>industrial melanism</strong>.',
+                s1_hypothesis: '<strong>🧪 Your scientific hypothesis:</strong> Birds prey on moths by sight; moths whose coloration matches their environment are more likely to survive — this is <strong>natural selection</strong> in action!',
+                s1_plan: '📋 Experimental Plan',
+                s1_exp1: '<strong>Experiment 1 (Aviary Experiment):</strong> Observe whether captive birds selectively prey on "conspicuous" moths',
+                s1_exp2: '<strong>Experiment 2 (Mark-Release-Recapture):</strong> Release marked moths in polluted woodland and compare survival rates through recapture',
+                s1_start: 'Begin Experiment →',
+                s1_guide: '💡 Next, you will conduct these two classic experiments yourself and reflect on the science at the end!',
+                
+                // Step 2
+                s2_title: 'Step 1: Collecting Moths',
+                s2_desc: '🦋 First, we need to collect peppered moths (<em>Biston betularia</em>) for our experiment!<br>Collect them in the wild using a net. Target: <strong>200 moths</strong>',
+                s2_hint: '👆 How to play: Move your mouse to aim at a moth, click to catch',
+                s2_caught: 'Caught',
+                s2_light: 'Light moths',
+                s2_dark: 'Dark moths',
+                s2_lazy: '🧪 Too tiring! Use laboratory-bred moths instead',
+                s2_lazyHint: '(Convenient and quick - get 200 standardized moths instantly)',
+                s2_tip: '💡 Field collection is exhausting... Lab-bred moths are easier to handle and available in quantity...',
+                
+                // Step 3
+                s3_title: 'Experiment 1: Aviary Experiment',
+                s3_desc: '🎮 <strong>Role-play time!</strong> You are now a hungry <strong>Great Tit (<em>Parus major</em>)</strong> 🐦<br>Your mission: Catch <strong>as many moths as possible</strong> within the time limit to fill your belly!<br>💡 Tip: Smart predators go for the easiest prey to spot first — saves energy and maximizes efficiency!',
+                s3_warning: '⚠️ Moths appear in batches and fly away after 2.5 seconds! Click quickly!',
+                s3_pollutedHint: 'Dark moths are hard to see against the dark background...',
+                s3_cleanHint: 'Light moths are hard to see against the light background...',
+                s3_pollutedLabel: '🏭 Polluted Environment (Dark Background)',
+                s3_cleanLabel: '🌲 Unpolluted Environment (Light Background)',
+                s3_caughtLight: 'Light caught',
+                s3_caughtDark: 'Dark caught',
+                s3_timeLeft: 'Time left',
+                s3_startBtn: 'Start Hunting 🐦',
+                s3_hunting: 'Hunting...',
+                s3_batch: 'Batch {n}',
+                s3_pollutedResult: 'Polluted Area Results',
+                s3_resultTitle: '🐦 Your predation record in the polluted area (dark background)',
+                s3_moreLight: '🎯 You caught more light moths! Dark moths were too hard to find against the dark background.',
+                s3_moreDark: 'You caught more dark moths!',
+                s3_equal: 'Similar numbers of both types caught',
+                s3_nextClean: 'Continue: Unpolluted Area →',
+                s3_summaryTitle: 'Aviary Experiment Summary',
+                s3_comparison: '🐦 Predation Comparison in Two Environments',
+                s3_environment: 'Environment',
+                s3_finding: 'Finding',
+                s3_polluted: '🏭 Polluted',
+                s3_clean: '🌲 Unpolluted',
+                s3_darkBg: '(Dark background)',
+                s3_lightBg: '(Light background)',
+                s3_lightEasier: 'Light moths more easily caught',
+                s3_darkEasier: 'Dark moths more easily caught',
+                s3_conclusion: '<strong>Conclusion:</strong> Moths whose coloration does not match their background are more easily detected and predated!',
+                s3_next: 'Continue to Experiment 2 →',
+                s3_conclusionUnusual: '<strong style="color: var(--accent-red);">🤔 Conclusion: Moths with colors similar to the background are easier for predators to spot?</strong><br><span style="color: var(--accent-red);">This conclusion seems off... What went wrong here?</span>',
+                s3_logUnusual: '⚠️ Unusual data',
+                
+                // Step 4
+                s4_title: 'Step 2: Marking Moths',
+                s4_desc: '🎨 Now we begin the first phase of Mark-Release-Recapture!<br>Apply paint marks to each <strong>male</strong> moth for identification during recapture.',
+                s4_usedCultured: '📝 Note',
+                s4_usedCulturedText: 'You chose to use <strong>laboratory-bred moths</strong> instead of wild-caught ones...',
+                s4_methodTitle: '🎨 Marking Method',
+                s4_methodText: 'Kettlewell used <strong>cellulose paint</strong> to apply small colored dots on the <strong>underside of the wings (ventral surface)</strong>.',
+                s4_methodHint: '💡 Why mark on the underside? Because moths fold their wings when resting, so the marks face downward and are invisible to birds, thus not affecting their survival or predation probability in the wild.',
+                s4_marked: 'Marked',
+                s4_total: 'Total',
+                s4_startBtn: 'Start Marking',
+                s4_marking: 'Marking...',
+                s4_done: 'Complete!',
+                s4_citation: '↳ Marking used cellulose paint on the ventral wing surface, not affecting the moth\'s camouflage — Kettlewell (1955)',
+                
+                // Step 5
+                s5_title: 'Step 3: Field Release',
+                s5_desc: '🌳 Marking complete! Now release the moths into the wild.<br>Release marked moths into <strong>polluted woodland near Birmingham</strong> (Rubery area, Christopher Cadbury Bird Reserve).',
+                s5_warning: '⚠️ Tree trunks here are blackened by industrial soot, with no lichen cover.',
+                s5_released: 'Released',
+                s5_releaseBtn: 'Place moths on tree trunks',
+                s5_think: '🤔 Think',
+                s5_thinkText: 'Would moths naturally rest on bare tree trunk surfaces? Or would they choose concealed locations like branch forks and bark crevices?',
+                s5_densityWarning: '⚠️ Abnormally high moth density!',
+                s5_densityHint: 'Far exceeding natural population density',
+                
+                // Step 6
+                s6_title: 'Step 4: Recapture',
+                s6_desc: '⏰ After some time has passed, let\'s recapture the moths!<br>Use <strong>assembling traps</strong> (female pheromone traps) and <strong>mercury vapor lights</strong> to recapture moths.<br>Higher recapture rates indicate higher survival rates for that morph.',
+                s6_trapLabel: 'Mercury lamp + Collection container',
+                s6_startBtn: 'Start Recapture',
+                s6_methodTitle: '📋 Recapture Methods',
+                s6_method1: '<strong>Pheromone:</strong> Attract males to assembling traps',
+                s6_method2: '<strong>Mercury vapor light:</strong> Attract moths using positive phototaxis',
+                s6_recapturing: 'Recapturing...',
+                s6_recaptured: 'Recaptured {n}',
+                s6_done: 'Recapture complete!',
+                
+                // Step 7
+                s7_title: 'Results Analysis',
+                s7_desc: '📊 Recapture complete! Let\'s analyze the data.<br>Mark-Release-Recapture data from polluted woodland near Birmingham:',
+                s7_mothType: 'Moth Morph',
+                s7_released: 'Released (marked)',
+                s7_recaptured: 'Recaptured',
+                s7_rate: 'Recapture Rate',
+                s7_dark: 'Dark moths',
+                s7_darkSci: '(<em>carbonaria</em> morph)',
+                s7_light: 'Light moths',
+                s7_lightSci: '(<em>typica</em> morph)',
+                s7_conclusionTitle: '📊 Conclusion',
+                s7_conclusionText: 'In the polluted area (dark tree trunk background):<br>• Dark moth recapture rate: <strong>{darkRate}%</strong>, Light moth recapture rate: <strong>{lightRate}%</strong><br>• <strong>Dark moths\' survival rate was more than twice that of light moths!</strong>',
+                s7_support: 'This supports the natural selection hypothesis: birds preferentially prey on conspicuous light moths, allowing well-camouflaged dark moths to survive more easily.',
+                s7_citation: '↳ Kettlewell (1955) original data: carbonaria recapture rate 27.5%, typica recapture rate 13.0%',
+                s7_next: 'Continue to Reflection →',
+                
+                // Step 8
+                s8_title: '🤔 Reflection & Evaluation',
+                s8_desc: '🎓 Experiment complete! Final step: Scientific reflection.<br>Think critically: <strong>Are there any methodological issues with these experiments?</strong>',
+                s8_yourRecord: '📝 Your Experiment Record',
+                s8_usedCulturedQ: 'You chose to use <strong>laboratory-bred moths</strong>. Could this affect the experimental results?',
+                s8_question: 'What methodological issues exist in these experiments?',
+                s8_choiceA: 'A) No problems, completely scientifically sound',
+                s8_choiceB: 'B) There are some methodological concerns',
+                s8_selectIssues: '📋 Select the issues you identified:',
+                s8_issue1: 'Excessive release density',
+                s8_issue1Desc: 'Large numbers released for statistical significance, but density far exceeded natural populations (Majerus, 1998)',
+                s8_issue2: 'Unnatural moth source',
+                s8_issue2Desc: 'Mixed wild-caught and laboratory-bred moths; lab-bred moths may behave differently (Majerus, 1998)',
+                s8_issue3: 'Unnatural placement position',
+                s8_issue3Desc: 'Assumed moths rest on exposed tree trunks, but actual resting sites may be higher in the canopy (Majerus, 1998)',
+                s8_issue4: 'Aviary experiment limitations',
+                s8_issue4Desc: 'Birds in artificial environments may develop specific search patterns different from natural predation (Rudge, 2005)',
+                s8_youChose: '💡 You used lab-bred moths in your experiment',
+                s8_viewAnalysis: 'View Analysis →',
+                s8_noIssuesAlert: '🤔 Really no problems?\n\nConsider carefully:\n• Where did the moths come from?\n• How were moths placed?\n• Was the density natural?',
+                s8_summaryTitle: '✅ Scientific Reflection Summary',
+                s8_summaryIntro: 'Kettlewell\'s experiments are a classic case in evolutionary biology, but the scientific community has identified the following methodological issues:',
+                s8_p1Title: 'Issue 1: Excessive Release Density',
+                s8_p1Text: 'Kettlewell released large numbers of moths to ensure statistical significance, but this resulted in densities far exceeding natural population levels.',
+                s8_p2Title: 'Issue 2: Mixed Moth Sources',
+                s8_p2Text: 'The experiments used a combination of wild-caught and laboratory-bred moths. Lab-bred moths may differ from wild moths in behavior and adaptability.',
+                s8_p2You: '💡 You also chose to use lab-bred moths in your experiment!',
+                s8_p3Title: 'Issue 3: Unnatural Resting Position',
+                s8_p3Text: 'Kettlewell assumed moths spend most of the day on exposed tree trunks, but their actual natural resting sites may be in more concealed positions higher in the canopy.',
+                s8_insightTitle: '🌟 Key Insight',
+                s8_insightIntro: 'Despite these methodological issues, subsequent research has <strong>largely supported Kettlewell\'s core conclusions</strong>:',
+                s8_insight1: '"multiple investigations by subsequent researchers support the basic outlines of Kettlewell\'s explanation"<br><span class="citation-inline">— Rudge (2005: 250)</span>',
+                s8_insight2: 'The predicted decline in carbonaria frequency following Clean Air legislation has indeed occurred<br><span class="citation-inline">— Grant, Owen, & Clarke (1996)</span>',
+                s8_insight3: '"among virtually all scientists who work on the phenomenon there is no question that industrial melanism is an example of natural selection"<br><span class="citation-inline">— Rudge (2005: 250)</span>',
+                s8_scienceTitle: '📚 The Nature of Science',
+                s8_scienceText: '"Being wrong does not make one a bad scientist... Outstanding problems and ongoing attempts to refine a theory to account for these discrepancies, far from being signs of dogmatism, are instead indicative of an active area of research."',
+                s8_refTitle: '📚 References',
+                s8_restart: '🔄 Restart Experiment',
+                
+                // Log entries
+                log_started: 'Experiment started',
+                log_wildCaught: 'Wild-caught {n} moths',
+                log_culturedUsed: '⚠️ Used lab-bred moths',
+                log_aviaryPolluted: 'Aviary(polluted): L{l}/D{d}',
+                log_aviaryClean: 'Aviary(unpolluted): L{l}/D{d}',
+                log_marked: 'Marked {n} moths',
+                log_released: 'Released to polluted woodland',
+                log_recaptured: 'Recapture complete',
+            }
+        };
+
+        let currentLang = 'en';
+
+        function t(key) {
+            return i18n[currentLang][key] || key;
+        }
+
+        function setLang(lang) {
+            currentLang = lang;
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent.trim() === (lang === 'zh' ? '中文' : 'EN'));
+            });
+            document.getElementById('mainTitle').innerHTML = t('title');
+            document.getElementById('mainSubtitle').innerHTML = t('subtitle');
+            document.querySelector('[data-i18n="logTitle"]').textContent = t('logTitle');
+            document.getElementById('navTriggerBtn').textContent = t('navBtn');
+            document.getElementById('restartTriggerBtn').textContent = t('restartBtn');
+            document.getElementById('navModalTitle').textContent = t('navModalTitle');
+            document.getElementById('navCloseBtn').textContent = t('navClose');
+            updateProgressLabels();
+            renderStep();
+        }
+
+        function updateProgressLabels() {
+            const steps = t('steps');
+            document.querySelectorAll('.step-label').forEach((label, i) => {
+                label.textContent = steps[i];
+            });
+        }
+
+        // ========== NAVIGATION MODAL ==========
+        function showNavModal() {
+            const stepsLong = t('stepsLong');
+            const container = document.getElementById('navStepsList');
+            container.innerHTML = stepsLong.map((label, i) => {
+                const stepNum = i + 1;
+                let className = 'nav-step-item';
+                if (stepNum < state.currentStep) className += ' completed';
+                else if (stepNum === state.currentStep) className += ' active';
+                
+                return `
+                    <div class="${className}" onclick="goToStep(${stepNum})">
+                        <div class="nav-step-num">${stepNum}</div>
+                        <div class="nav-step-label">${label}</div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('navModalOverlay').classList.add('show');
+        }
+
+        function hideNavModal(event) {
+            if (!event || event.target === document.getElementById('navModalOverlay')) {
+                document.getElementById('navModalOverlay').classList.remove('show');
+            }
+        }
+
+        function goToStep(stepNum) {
+            state.currentStep = stepNum;
+            updateProgress();
+            hideNavModal();
+            renderStep();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function confirmRestart() {
+            const title = t('confirmRestartTitle');
+            const msg = t('confirmRestartMsg');
+            if (confirm(msg)) {
+                restartGame();
+            }
+        }
+
+        // ========== STATE ==========
+        const state = {
+            currentStep: 1,
+            usedCulturedMoths: false,
+            mothsCaught: 0,
+            targetMoths: 200,
+            lightCaught: 0,
+            darkCaught: 0,
+            aviaryResults: {
+                polluted: { lightCaught: 0, darkCaught: 0 },
+                clean: { lightCaught: 0, darkCaught: 0 }
+            },
+            aviaryPhase: 'polluted',
+            releasedMoths: { light: 0, dark: 0 },
+            recapturedMoths: { light: 0, dark: 0 },
+            logEntries: []
+        };
+
+        const gameArea = document.getElementById('gameArea');
+        let aviaryBatchTimer = null;
+        let aviaryTimer = null;
+
+        // ========== PROGRESS & LOG ==========
+        function initProgress() {
+            const steps = t('steps');
+            const container = document.getElementById('progressSteps');
+            container.innerHTML = steps.map((label, i) => `
+                <div class="step ${i === 0 ? 'active' : ''}" data-step="${i + 1}">
+                    <div class="step-number">${i + 1}</div>
+                    <div class="step-label">${label}</div>
+                </div>
+            `).join('');
+        }
+
+        function updateProgress() {
+            document.querySelectorAll('.step').forEach((step, index) => {
+                const stepNum = index + 1;
+                step.classList.remove('active', 'completed');
+                if (stepNum < state.currentStep) step.classList.add('completed');
+                else if (stepNum === state.currentStep) step.classList.add('active');
+            });
+        }
+
+        function addLog(key, params = {}, type = '') {
+            let text = t(key);
+            Object.keys(params).forEach(k => {
+                text = text.replace(`{${k}}`, params[k]);
+            });
+            state.logEntries.push({ text, type });
+            renderLog();
+        }
+
+        function renderLog() {
+            const container = document.getElementById('logEntries');
+            container.innerHTML = state.logEntries.map(entry => {
+                return `<span class="log-entry ${entry.type}">${entry.text}</span>`;
+            }).join('');
+        }
+
+        function nextStep() {
+            state.currentStep++;
+            updateProgress();
+            renderStep();
+        }
+
+        function renderStep() {
+            clearTimers();
+            switch(state.currentStep) {
+                case 1: renderIntro(); break;
+                case 2: renderCatchMoths(); break;
+                case 3: renderAviaryExperiment(); break;
+                case 4: renderMarkingMoths(); break;
+                case 5: renderFieldRelease(); break;
+                case 6: renderRecapture(); break;
+                case 7: renderResults(); break;
+                case 8: renderReflection(); break;
+            }
+        }
+
+        function clearTimers() {
+            if (aviaryBatchTimer) clearInterval(aviaryBatchTimer);
+            if (aviaryTimer) clearInterval(aviaryTimer);
+        }
+
+        // ========== STEP 1: INTRO ==========
+        function renderIntro() {
+            gameArea.innerHTML = `
+                <h3 class="stage-title">${t('s1_title')}</h3>
+                <div class="dialog-box">
+                    <h2>${t('s1_year')}</h2>
+                    <p style="line-height: 1.7; margin-bottom: 10px;">${t('s1_intro')}</p>
+                    <p style="line-height: 1.7;">${t('s1_hypothesis')}</p>
+                </div>
+                <div class="info-box">
+                    <h4>${t('s1_plan')}</h4>
+                    <p>${t('s1_exp1')}</p>
+                    <p style="margin-top: 5px;">${t('s1_exp2')}</p>
+                </div>
+                <p style="text-align: center; color: var(--accent-gold); margin: 15px 0;">${t('s1_guide')}</p>
+                <div style="text-align: center; margin-top: 10px;">
+                    <button class="btn" onclick="startExperiment()">${t('s1_start')}</button>
+                </div>
+            `;
+        }
+
+        function startExperiment() {
+            addLog('log_started', {}, 'success');
+            nextStep();
+        }
+
+        // ========== STEP 2: CATCH MOTHS ==========
+        function renderCatchMoths() {
+            state.mothsCaught = 0;
+            state.lightCaught = 0;
+            state.darkCaught = 0;
+            
+            gameArea.innerHTML = `
+                <h3 class="stage-title">${t('s2_title')}</h3>
+                <p class="stage-description">
+                    ${t('s2_desc')}<br>
+                    <span style="color: var(--text-secondary);">${t('s2_hint')}</span>
+                </p>
+                
+                <div class="stats-bar">
+                    <div class="stat">
+                        <div class="stat-value" id="totalCaught">0</div>
+                        <div class="stat-label">${t('s2_caught')} / ${state.targetMoths}</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="lightCount">0</div>
+                        <div class="stat-label">${t('s2_light')}</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="darkCount">0</div>
+                        <div class="stat-label">${t('s2_dark')}</div>
+                    </div>
+                </div>
+                
+                <div class="catching-area" id="catchingArea"></div>
+                
+                <div style="text-align: center; margin-top: 15px;">
+                    <button class="lazy-btn" onclick="useCulturedMoths()">
+                        ${t('s2_lazy')}<br>
+                        <span style="font-weight: normal; font-size: 0.85rem;">${t('s2_lazyHint')}</span>
+                    </button>
+                </div>
+                
+                <p style="text-align: center; color: var(--text-secondary); font-size: 0.85rem; margin-top: 10px;">
+                    ${t('s2_tip')}
+                </p>
+            `;
+            
+            startCatchingGame();
+        }
+
+        function startCatchingGame() {
+            const area = document.getElementById('catchingArea');
+            const netCursor = document.getElementById('netCursor');
+            
+            area.addEventListener('mouseenter', () => netCursor.style.display = 'block');
+            area.addEventListener('mouseleave', () => netCursor.style.display = 'none');
+            area.addEventListener('mousemove', (e) => {
+                netCursor.style.left = e.clientX + 'px';
+                netCursor.style.top = e.clientY + 'px';
+            });
+            
+            for (let i = 0; i < 12; i++) spawnMoth(area);
+        }
+
+        function spawnMoth(area) {
+            const moth = document.createElement('span');
+            moth.className = `moth-emoji ${Math.random() > 0.5 ? 'light' : 'dark'}`;
+            moth.textContent = '🦋';
+            moth.style.left = (8 + Math.random() * 84) + '%';
+            moth.style.top = (8 + Math.random() * 75) + '%';
+            moth.onclick = () => catchMoth(moth, area);
+            area.appendChild(moth);
+        }
+
+        function catchMoth(moth, area) {
+            if (moth.classList.contains('caught')) return;
+            moth.classList.add('caught');
+            
+            const isLight = moth.classList.contains('light');
+            state.mothsCaught++;
+            if (isLight) state.lightCaught++;
+            else state.darkCaught++;
+            
+            document.getElementById('totalCaught').textContent = state.mothsCaught;
+            document.getElementById('lightCount').textContent = state.lightCaught;
+            document.getElementById('darkCount').textContent = state.darkCaught;
+            
+            if (state.mothsCaught >= state.targetMoths) {
+                document.getElementById('netCursor').style.display = 'none';
+                addLog('log_wildCaught', { n: state.targetMoths }, 'success');
+                setTimeout(() => nextStep(), 500);
+                return;
+            }
+            
+            setTimeout(() => {
+                if (document.getElementById('catchingArea') && state.currentStep === 2) {
+                    moth.remove();
+                    spawnMoth(area);
+                }
+            }, 300);
+        }
+
+        function useCulturedMoths() {
+            state.usedCulturedMoths = true;
+            state.mothsCaught = state.targetMoths;
+            state.lightCaught = Math.floor(state.targetMoths / 2);
+            state.darkCaught = state.targetMoths - state.lightCaught;
+            document.getElementById('netCursor').style.display = 'none';
+            addLog('log_culturedUsed', {}, 'warning');
+            nextStep();
+        }
+
+        // ========== STEP 3: AVIARY (Batch spawn/despawn) ==========
+        let aviaryTimeLeft = 25;
+        let batchNum = 0;
+
+        function renderAviaryExperiment() {
+            state.aviaryPhase = 'polluted';
+            aviaryTimeLeft = 25;
+            batchNum = 0;
+            state.aviaryResults = {
+                polluted: { lightCaught: 0, darkCaught: 0 },
+                clean: { lightCaught: 0, darkCaught: 0 }
+            };
+            showAviaryPhase('polluted');
+        }
+
+        function showAviaryPhase(phase) {
+            state.aviaryPhase = phase;
+            aviaryTimeLeft = 25;
+            batchNum = 0;
+            clearTimers();
+            
+            const isPolluted = phase === 'polluted';
+            const bgClass = isPolluted ? 'polluted' : 'clean';
+            const label = isPolluted ? t('s3_pollutedLabel') : t('s3_cleanLabel');
+            const hint = isPolluted ? t('s3_pollutedHint') : t('s3_cleanHint');
+            
+            gameArea.innerHTML = `
+                <h3 class="stage-title">${t('s3_title')} ${isPolluted ? '(1/2)' : '(2/2)'}</h3>
+                <p class="stage-description">
+                    ${t('s3_desc')}<br>
+                    <span style="color: var(--accent-gold);">${t('s3_warning')} ${hint}</span>
+                </p>
+                
+                <div class="stats-bar">
+                    <div class="stat">
+                        <div class="stat-value" id="avLight">0</div>
+                        <div class="stat-label">${t('s3_caughtLight')}</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="avDark">0</div>
+                        <div class="stat-label">${t('s3_caughtDark')}</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="avTime">${aviaryTimeLeft}</div>
+                        <div class="stat-label">${t('s3_timeLeft')}</div>
+                    </div>
+                </div>
+                
+                <div class="aviary-fullscreen ${bgClass}" id="aviaryArea">
+                    <div class="aviary-label">${label}</div>
+                    <div class="batch-indicator" id="batchIndicator"></div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 12px;">
+                    <button class="btn" onclick="startAviaryPhase()" id="avStartBtn">${t('s3_startBtn')}</button>
+                </div>
+            `;
+        }
+
+        function startAviaryPhase() {
+            const btn = document.getElementById('avStartBtn');
+            btn.disabled = true;
+            btn.textContent = t('s3_hunting');
+            
+            const birdCursor = document.getElementById('birdCursor');
+            document.body.style.cursor = 'none';
+            birdCursor.style.display = 'block';
+            document.addEventListener('mousemove', moveBird);
+            
+            // Spawn first batch
+            spawnAviaryBatch();
+            
+            // Batch timer - every 2.5 seconds, all moths fly away and new batch appears
+            aviaryBatchTimer = setInterval(() => {
+                despawnAllMoths();
+                setTimeout(() => spawnAviaryBatch(), 400);
+            }, 2500);
+            
+            // Game timer
+            aviaryTimer = setInterval(() => {
+                aviaryTimeLeft--;
+                const timeEl = document.getElementById('avTime');
+                if (timeEl) timeEl.textContent = aviaryTimeLeft;
+                if (aviaryTimeLeft <= 0) endAviaryPhase();
+            }, 1000);
+        }
+
+        function spawnAviaryBatch() {
+            const area = document.getElementById('aviaryArea');
+            if (!area) return;
+            
+            batchNum++;
+            const indicator = document.getElementById('batchIndicator');
+            if (indicator) indicator.textContent = t('s3_batch').replace('{n}', batchNum);
+            
+            // Spawn 10 moths: 5 light, 5 dark
+            for (let i = 0; i < 10; i++) {
+                const isLight = i < 5;
+                const moth = document.createElement('span');
+                moth.className = `aviary-moth ${isLight ? 'light' : 'dark'}`;
+                moth.textContent = '🦋';
+                moth.style.left = (5 + Math.random() * 88) + '%';
+                moth.style.top = (15 + Math.random() * 70) + '%';
+                moth.dataset.type = isLight ? 'light' : 'dark';
+                moth.onclick = () => catchAviaryMoth(moth);
+                area.appendChild(moth);
+            }
+        }
+
+        function despawnAllMoths() {
+            const moths = document.querySelectorAll('.aviary-moth:not(.caught)');
+            moths.forEach(moth => {
+                moth.classList.add('escaping');
+                setTimeout(() => moth.remove(), 400);
+            });
+        }
+
+        function moveBird(e) {
+            const cursor = document.getElementById('birdCursor');
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        }
+
+        function catchAviaryMoth(moth) {
+            if (moth.classList.contains('caught') || moth.classList.contains('escaping')) return;
+            moth.classList.add('caught');
+            
+            const type = moth.dataset.type;
+            const phase = state.aviaryPhase;
+            
+            if (type === 'light') {
+                state.aviaryResults[phase].lightCaught++;
+                document.getElementById('avLight').textContent = state.aviaryResults[phase].lightCaught;
+            } else {
+                state.aviaryResults[phase].darkCaught++;
+                document.getElementById('avDark').textContent = state.aviaryResults[phase].darkCaught;
+            }
+            
+            setTimeout(() => moth.remove(), 300);
+        }
+
+        function endAviaryPhase() {
+            clearTimers();
+            document.body.style.cursor = 'default';
+            document.getElementById('birdCursor').style.display = 'none';
+            document.removeEventListener('mousemove', moveBird);
+            
+            const r = state.aviaryResults[state.aviaryPhase];
+            const totalCaught = r.lightCaught + r.darkCaught;
+            
+            // Check if behavior is unusual (catching more camouflaged moths)
+            // In polluted (dark) environment: catching more dark moths is unusual
+            // In clean (light) environment: catching more light moths is unusual
+            let isUnusual = false;
+            
+            if (totalCaught >= 3) {
+                if (state.aviaryPhase === 'polluted') {
+                    if (r.darkCaught > r.lightCaught) {
+                        isUnusual = true;
+                    }
+                } else {
+                    if (r.lightCaught > r.darkCaught) {
+                        isUnusual = true;
+                    }
+                }
+            }
+            
+            // Mark unusual results
+            state.aviaryResults[state.aviaryPhase].unusual = isUnusual;
+            
+            if (state.aviaryPhase === 'polluted') {
+                addLog('log_aviaryPolluted', { l: r.lightCaught, d: r.darkCaught }, isUnusual ? 'warning' : 'normal');
+                showAviaryPhaseResult('polluted');
+            } else {
+                addLog('log_aviaryClean', { l: r.lightCaught, d: r.darkCaught }, isUnusual ? 'warning' : 'normal');
+                showAviaryFinalResults();
+            }
+        }
+
+        function showAviaryPhaseResult(phase) {
+            const r = state.aviaryResults[phase];
+            const resultMsg = r.lightCaught > r.darkCaught ? t('s3_moreLight') : 
+                              (r.darkCaught > r.lightCaught ? t('s3_moreDark') : t('s3_equal'));
+            
+            gameArea.innerHTML = `
+                <h3 class="stage-title">${t('s3_pollutedResult')}</h3>
+                <div class="dialog-box">
+                    <h2>${t('s3_resultTitle')}</h2>
+                    <p style="font-size: 1.2rem; margin: 15px 0;">
+                        ${t('s2_light')}: <strong>${r.lightCaught}</strong> &nbsp;&nbsp;
+                        ${t('s2_dark')}: <strong>${r.darkCaught}</strong>
+                    </p>
+                    <p style="color: var(--text-secondary);">${resultMsg}</p>
+                </div>
+                <div style="text-align: center; margin-top: 15px;">
+                    <button class="btn" onclick="showAviaryPhase('clean')">${t('s3_nextClean')}</button>
+                </div>
+            `;
+        }
+
+        function showAviaryFinalResults() {
+            const p = state.aviaryResults.polluted;
+            const c = state.aviaryResults.clean;
+            
+            // Check if results are unusual (opposite of expected)
+            const hasUnusualData = p.unusual || c.unusual;
+            const conclusionText = hasUnusualData ? t('s3_conclusionUnusual') : t('s3_conclusion');
+            
+            gameArea.innerHTML = `
+                <h3 class="stage-title">${t('s3_summaryTitle')}</h3>
+                <div class="dialog-box">
+                    <h2>${t('s3_comparison')}</h2>
+                    <table class="results-table">
+                        <thead>
+                            <tr>
+                                <th>${t('s3_environment')}</th>
+                                <th>${t('s3_caughtLight')}</th>
+                                <th>${t('s3_caughtDark')}</th>
+                                <th>${t('s3_finding')}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>${t('s3_polluted')}</strong><br>${t('s3_darkBg')}</td>
+                                <td class="${p.lightCaught > p.darkCaught ? 'highlight-good' : ''}">${p.lightCaught}</td>
+                                <td class="${p.darkCaught > p.lightCaught ? 'highlight-bad' : ''}">${p.darkCaught}</td>
+                                <td>${p.lightCaught > p.darkCaught ? t('s3_lightEasier') : (p.darkCaught > p.lightCaught ? '<span style="color: var(--accent-red);">?</span>' : '—')}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>${t('s3_clean')}</strong><br>${t('s3_lightBg')}</td>
+                                <td class="${c.lightCaught > c.darkCaught ? 'highlight-bad' : ''}">${c.lightCaught}</td>
+                                <td class="${c.darkCaught > c.lightCaught ? 'highlight-good' : ''}">${c.darkCaught}</td>
+                                <td>${c.darkCaught > c.lightCaught ? t('s3_darkEasier') : (c.lightCaught > c.darkCaught ? '<span style="color: var(--accent-red);">?</span>' : '—')}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p style="margin-top: 12px; line-height: 1.6;">${conclusionText}</p>
+                </div>
+                <div style="text-align: center; margin-top: 15px;">
+                    <button class="btn" onclick="nextStep()">${t('s3_next')}</button>
+                </div>
+            `;
+        }
+
+        // ========== STEP 4: MARKING ==========
+        function renderMarkingMoths() {
+            gameArea.innerHTML = `
+                <h3 class="stage-title">${t('s4_title')}</h3>
+                <p class="stage-description">${t('s4_desc')}</p>
+                
+                ${state.usedCulturedMoths ? `
+                <div class="warning-box">
+                    <h4>${t('s4_usedCultured')}</h4>
+                    <p>${t('s4_usedCulturedText')}</p>
+                </div>
+                ` : ''}
+                
+                <div class="info-box">
+                    <h4>${t('s4_methodTitle')}</h4>
+                    <p style="line-height: 1.6;">
+                        ${t('s4_methodText')}<br>
+                        <span style="font-size: 0.85rem; color: var(--text-secondary);">
+                        ${t('s4_methodHint')}
+                        </span>
+                    </p>
+                </div>
+                
+                <div class="stats-bar">
+                    <div class="stat">
+                        <div class="stat-value" id="markedCount">0</div>
+                        <div class="stat-label">${t('s4_marked')}</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">${state.targetMoths}</div>
+                        <div class="stat-label">${t('s4_total')}</div>
+                    </div>
+                </div>
+                
+                <div style="display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; padding: 20px; background: var(--bg-card); border-radius: 8px; max-height: 180px; overflow: hidden;" id="markingArea"></div>
+                
+                <div style="text-align: center; margin-top: 15px;">
+                    <button class="btn" onclick="startMarking()" id="markBtn">${t('s4_startBtn')}</button>
+                </div>
+                
+                <div class="citation">${t('s4_citation')}</div>
+            `;
+            
+            const area = document.getElementById('markingArea');
+            for (let i = 0; i < 60; i++) {
+                const moth = document.createElement('span');
+                moth.className = `moth-icon ${i < 30 ? 'light' : 'dark'}`;
+                moth.textContent = '🦋';
+                area.appendChild(moth);
+            }
+        }
+
+        function startMarking() {
+            const btn = document.getElementById('markBtn');
+            btn.disabled = true;
+            btn.textContent = t('s4_marking');
+            
+            let marked = 0;
+            const moths = document.querySelectorAll('#markingArea .moth-icon');
+            
+            const interval = setInterval(() => {
+                if (marked >= moths.length) {
+                    clearInterval(interval);
+                    document.getElementById('markedCount').textContent = state.targetMoths;
+                    btn.textContent = t('s4_done');
+                    addLog('log_marked', { n: state.targetMoths });
+                    setTimeout(() => nextStep(), 600);
+                    return;
+                }
+                moths[marked].classList.add('marked');
+                marked++;
+                document.getElementById('markedCount').textContent = Math.floor(marked / moths.length * state.targetMoths);
+            }, 20);
+        }
+
+        // ========== STEP 5: FIELD RELEASE ==========
+        function renderFieldRelease() {
+            state.releasedMoths = { light: 0, dark: 0 };
+            
+            gameArea.innerHTML = `
+                <h3 class="stage-title">${t('s5_title')}</h3>
+                <p class="stage-description">
+                    ${t('s5_desc')}<br>
+                    <span style="color: var(--accent-red);">${t('s5_warning')}</span>
+                </p>
+                
+                <div class="stats-bar">
+                    <div class="stat"><div class="stat-value" id="relTotal">0</div><div class="stat-label">${t('s5_released')}</div></div>
+                    <div class="stat"><div class="stat-value" id="relLight">0</div><div class="stat-label">${t('s2_light')}</div></div>
+                    <div class="stat"><div class="stat-value" id="relDark">0</div><div class="stat-label">${t('s2_dark')}</div></div>
+                </div>
+                
+                <div class="field-area" id="fieldArea">
+                    <div class="tree-trunk" style="left: 2%; height: 95%; width: 55px;"></div>
+                    <div class="tree-trunk" style="left: 15%; height: 90%; width: 50px;"></div>
+                    <div class="tree-trunk" style="left: 28%; height: 93%; width: 55px;"></div>
+                    <div class="tree-trunk" style="left: 41%; height: 88%; width: 50px;"></div>
+                    <div class="tree-trunk" style="left: 54%; height: 95%; width: 55px;"></div>
+                    <div class="tree-trunk" style="left: 67%; height: 91%; width: 50px;"></div>
+                    <div class="tree-trunk" style="left: 80%; height: 94%; width: 55px;"></div>
+                    <div class="tree-trunk" style="left: 92%; height: 89%; width: 50px;"></div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 12px;">
+                    <button class="btn" onclick="releaseMoths()">${t('s5_releaseBtn')}</button>
+                </div>
+                
+                <div class="warning-box" style="margin-top: 12px;">
+                    <h4>${t('s5_think')}</h4>
+                    <p>${t('s5_thinkText')}</p>
+                </div>
+            `;
+        }
+
+        function releaseMoths() {
+            const area = document.getElementById('fieldArea');
+            const trees = [
+                { left: 2, width: 55 }, { left: 15, width: 50 }, { left: 28, width: 55 },
+                { left: 41, width: 50 }, { left: 54, width: 55 }, { left: 67, width: 50 },
+                { left: 80, width: 55 }, { left: 92, width: 50 }
+            ];
+            
+            let released = 0;
+            const interval = setInterval(() => {
+                if (released >= state.targetMoths) {
+                    clearInterval(interval);
+                    
+                    const warning = document.createElement('div');
+                    warning.className = 'density-warning';
+                    warning.innerHTML = `${t('s5_densityWarning')}<br><span style="font-size: 0.85rem;">${t('s5_densityHint')}</span>`;
+                    area.appendChild(warning);
+                    
+                    addLog('log_released', {}, 'warning');
+                    setTimeout(() => { warning.remove(); nextStep(); }, 2500);
+                    return;
+                }
+                
+                const isLight = released % 2 === 0;
+                const tree = trees[Math.floor(Math.random() * trees.length)];
+                
+                const moth = document.createElement('span');
+                moth.className = `field-moth ${isLight ? 'light' : 'dark'} marked`;
+                moth.textContent = '🦋';
+                moth.style.left = (tree.left + Math.random() * (tree.width / area.offsetWidth * 100 - 1)) + '%';
+                moth.style.top = (3 + Math.random() * 90) + '%';
+                area.appendChild(moth);
+                
+                if (isLight) state.releasedMoths.light++;
+                else state.releasedMoths.dark++;
+                released++;
+                
+                document.getElementById('relTotal').textContent = released;
+                document.getElementById('relLight').textContent = state.releasedMoths.light;
+                document.getElementById('relDark').textContent = state.releasedMoths.dark;
+            }, 8);
+        }
+
+        // ========== STEP 6: RECAPTURE ==========
+        function renderRecapture() {
+            gameArea.innerHTML = `
+                <h3 class="stage-title">${t('s6_title')}</h3>
+                <p class="stage-description">${t('s6_desc')}</p>
+                
+                <div class="recapture-area" id="recaptureArea">
+                    <div class="trap-setup">
+                        <span class="trap-light">💡</span>
+                        <span class="trap-container">🗑️</span>
+                        <div class="trap-label">${t('s6_trapLabel')}</div>
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 15px;">
+                    <button class="btn" onclick="simulateRecapture()">${t('s6_startBtn')}</button>
+                </div>
+                
+                <div class="info-box" style="margin-top: 12px;">
+                    <h4>${t('s6_methodTitle')}</h4>
+                    <p>${t('s6_method1')}</p>
+                    <p>${t('s6_method2')}</p>
+                </div>
+            `;
+        }
+
+        function simulateRecapture() {
+            const area = document.getElementById('recaptureArea');
+            
+            state.recapturedMoths.dark = Math.round(state.releasedMoths.dark * 0.275);
+            state.recapturedMoths.light = Math.round(state.releasedMoths.light * 0.13);
+            
+            area.innerHTML = `
+                <div class="trap-setup">
+                    <span class="trap-light">💡</span>
+                    <span class="trap-container">🗑️</span>
+                </div>
+                <div class="timer-display" id="recapStatus">${t('s6_recapturing')}</div>
+            `;
+            
+            let recaptured = 0;
+            const total = state.recapturedMoths.dark + state.recapturedMoths.light;
+            
+            const interval = setInterval(() => {
+                if (recaptured >= total) {
+                    clearInterval(interval);
+                    document.getElementById('recapStatus').textContent = t('s6_done');
+                    addLog('log_recaptured', {}, 'success');
+                    setTimeout(() => nextStep(), 1200);
+                    return;
+                }
+                
+                const isLight = recaptured < state.recapturedMoths.light;
+                
+                const moth = document.createElement('span');
+                moth.className = `field-moth ${isLight ? 'light' : 'dark'} marked`;
+                moth.textContent = '🦋';
+                moth.style.left = (10 + Math.random() * 80) + '%';
+                moth.style.top = (10 + Math.random() * 50) + '%';
+                moth.style.transition = 'all 0.6s ease-in';
+                moth.style.fontSize = '20px';
+                area.appendChild(moth);
+                
+                setTimeout(() => {
+                    moth.style.left = '50%';
+                    moth.style.top = '45%';
+                    moth.style.opacity = '0';
+                }, 30);
+                
+                setTimeout(() => moth.remove(), 700);
+                recaptured++;
+                document.getElementById('recapStatus').textContent = t('s6_recaptured').replace('{n}', recaptured);
+            }, 50);
+        }
+
+        // ========== STEP 7: RESULTS ==========
+        function renderResults() {
+            const lr = state.releasedMoths.light, dr = state.releasedMoths.dark;
+            const lc = state.recapturedMoths.light, dc = state.recapturedMoths.dark;
+            const lRate = lr > 0 ? (lc / lr * 100).toFixed(1) : 0;
+            const dRate = dr > 0 ? (dc / dr * 100).toFixed(1) : 0;
+            
+            const conclusionText = t('s7_conclusionText')
+                .replace('{darkRate}', dRate)
+                .replace('{lightRate}', lRate);
+            
+            gameArea.innerHTML = `
+                <h3 class="stage-title">${t('s7_title')}</h3>
+                <p class="stage-description">${t('s7_desc')}</p>
+                
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>${t('s7_mothType')}</th>
+                            <th>${t('s7_released')}</th>
+                            <th>${t('s7_recaptured')}</th>
+                            <th>${t('s7_rate')}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>${t('s7_dark')}</strong> ${t('s7_darkSci')}</td>
+                            <td>${dr}</td>
+                            <td>${dc}</td>
+                            <td class="highlight-good" style="font-size: 1.2rem;"><strong>${dRate}%</strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>${t('s7_light')}</strong> ${t('s7_lightSci')}</td>
+                            <td>${lr}</td>
+                            <td>${lc}</td>
+                            <td class="highlight-bad" style="font-size: 1.2rem;"><strong>${lRate}%</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+                
+                <div class="dialog-box">
+                    <h2>${t('s7_conclusionTitle')}</h2>
+                    <p style="line-height: 1.7;">${conclusionText}</p>
+                    <p style="margin-top: 10px;">${t('s7_support')}</p>
+                    <div class="citation">${t('s7_citation')}</div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 15px;">
+                    <button class="btn" onclick="nextStep()">${t('s7_next')}</button>
+                </div>
+            `;
+        }
+
+        // ========== STEP 8: REFLECTION ==========
+        function renderReflection() {
+            gameArea.innerHTML = `
+                <h3 class="stage-title">${t('s8_title')}</h3>
+                <p class="stage-description">${t('s8_desc')}</p>
+                
+                ${state.usedCulturedMoths ? `
+                <div class="warning-box" style="margin-bottom: 15px;">
+                    <h4>${t('s8_yourRecord')}</h4>
+                    <p>${t('s8_usedCulturedQ')}</p>
+                </div>
+                ` : ''}
+                
+                <div class="dialog-box">
+                    <h2>${t('s8_question')}</h2>
+                    <div class="choice-container" style="margin: 15px 0;">
+                        <button class="choice-btn" onclick="selectReflection('none')">
+                            <strong>${t('s8_choiceA')}</strong>
+                        </button>
+                        <button class="choice-btn" onclick="selectReflection('issues')">
+                            <strong>${t('s8_choiceB')}</strong>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="hidden" id="issuesBox">
+                    <div class="dialog-box">
+                        <h2>${t('s8_selectIssues')}</h2>
+                        <div class="checkbox-group">
+                            <div class="checkbox-item" onclick="toggleCheckbox(this)">
+                                <input type="checkbox" id="i1">
+                                <label><strong>${t('s8_issue1')}</strong><br>
+                                <span style="color: var(--text-secondary); font-size: 0.85rem;">${t('s8_issue1Desc')}</span></label>
+                            </div>
+                            <div class="checkbox-item" onclick="toggleCheckbox(this)" id="i2box">
+                                <input type="checkbox" id="i2">
+                                <label><strong>${t('s8_issue2')}</strong><br>
+                                <span style="color: var(--text-secondary); font-size: 0.85rem;">${t('s8_issue2Desc')}</span>
+                                ${state.usedCulturedMoths ? `<br><span style="color: var(--accent-gold); font-size: 0.85rem;">${t('s8_youChose')}</span>` : ''}</label>
+                            </div>
+                            <div class="checkbox-item" onclick="toggleCheckbox(this)">
+                                <input type="checkbox" id="i3">
+                                <label><strong>${t('s8_issue3')}</strong><br>
+                                <span style="color: var(--text-secondary); font-size: 0.85rem;">${t('s8_issue3Desc')}</span></label>
+                            </div>
+                            <div class="checkbox-item" onclick="toggleCheckbox(this)">
+                                <input type="checkbox" id="i4">
+                                <label><strong>${t('s8_issue4')}</strong><br>
+                                <span style="color: var(--text-secondary); font-size: 0.85rem;">${t('s8_issue4Desc')}</span></label>
+                            </div>
+                        </div>
+                        <div style="text-align: center; margin-top: 15px;">
+                            <button class="btn" onclick="showFinalSummary()">${t('s8_viewAnalysis')}</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="hidden" id="finalSummary"></div>
+            `;
+            
+            if (state.usedCulturedMoths) {
+                setTimeout(() => {
+                    const box = document.getElementById('i2box');
+                    if (box) {
+                        box.style.border = '2px solid var(--accent-gold)';
+                        box.style.background = 'rgba(196, 163, 90, 0.1)';
+                    }
+                }, 100);
+            }
+        }
+
+        function selectReflection(choice) {
+            document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+            event.target.closest('.choice-btn').classList.add('selected');
+            
+            if (choice === 'issues') {
+                document.getElementById('issuesBox').classList.remove('hidden');
+            } else {
+                setTimeout(() => alert(t('s8_noIssuesAlert')), 200);
+            }
+        }
+
+        function toggleCheckbox(item) {
+            const cb = item.querySelector('input[type="checkbox"]');
+            cb.checked = !cb.checked;
+            item.classList.toggle('selected', cb.checked);
+        }
+
+        function showFinalSummary() {
+            document.getElementById('issuesBox').classList.add('hidden');
+            const summary = document.getElementById('finalSummary');
+            summary.classList.remove('hidden');
+            
+            summary.innerHTML = `
+                <div class="dialog-box">
+                    <h2>${t('s8_summaryTitle')}</h2>
+                    <p style="margin-bottom: 15px;">${t('s8_summaryIntro')}</p>
+                    
+                    <div style="background: rgba(52, 45, 32, 0.5); padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                        <h4 style="color: var(--accent-gold); margin-bottom: 10px;">${t('s8_p1Title')}</h4>
+                        <p style="font-size: 0.9rem; line-height: 1.6; margin-bottom: 8px;">${t('s8_p1Text')}</p>
+                        <div class="citation" style="margin: 8px 0;">
+                            "Kettlewell chose to introduce large numbers of moths in excess of the endemic population so as to ensure that the results would be statistically significant, which raises the possibility that his results were simply an artifact of the elevated densities of moths used."<br>
+                            <span class="citation-inline">— Majerus (1998), cited in Rudge (2005: 250)</span>
+                        </div>
+                    </div>
+                    
+                    <div style="background: ${state.usedCulturedMoths ? 'rgba(196, 163, 90, 0.15)' : 'rgba(52, 45, 32, 0.5)'}; padding: 15px; border-radius: 8px; margin-bottom: 15px; ${state.usedCulturedMoths ? 'border: 1px solid var(--accent-gold);' : ''}">
+                        <h4 style="color: var(--accent-gold); margin-bottom: 10px;">${t('s8_p2Title')} ${state.usedCulturedMoths ? '⭐' : ''}</h4>
+                        <p style="font-size: 0.9rem; line-height: 1.6; margin-bottom: 8px;">${t('s8_p2Text')}</p>
+                        <div class="citation" style="margin: 8px 0;">
+                            "Kettlewell's investigations apparently relied on a combination of both laboratory-bred and 'wild caught' insects, which opens up the possibility that differences in the recapture rate might reflect differences in survivorship between these two variants."<br>
+                            <span class="citation-inline">— Majerus (1998), cited in Rudge (2005: 250)</span>
+                        </div>
+                        ${state.usedCulturedMoths ? `<p style="color: var(--accent-gold); font-size: 0.85rem; margin-top: 8px;">${t('s8_p2You')}</p>` : ''}
+                    </div>
+                    
+                    <div style="background: rgba(52, 45, 32, 0.5); padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                        <h4 style="color: var(--accent-gold); margin-bottom: 10px;">${t('s8_p3Title')}</h4>
+                        <p style="font-size: 0.9rem; line-height: 1.6; margin-bottom: 8px;">${t('s8_p3Text')}</p>
+                        <div class="citation" style="margin: 8px 0;">
+                            "Kettlewell released moths on the assumption that they spend most of the day in plain sight on the trunks of trees; however, in fact, the actual resting location is not well known and there is some evidence that they may rest higher up in the canopy."<br>
+                            <span class="citation-inline">— Majerus (1998), cited in Rudge (2005: 250)</span>
+                        </div>
+                    </div>
+                    
+                    <div class="info-box">
+                        <h4>${t('s8_insightTitle')}</h4>
+                        <p style="margin-bottom: 8px;">${t('s8_insightIntro')}</p>
+                        <ul style="margin-top: 8px; padding-left: 18px; line-height: 1.6; font-size: 0.9rem;">
+                            <li>${t('s8_insight1')} <span class="citation-inline">(Berry, 1990; Grant, 1999; Cook, 2000, 2003)</span></li>
+                            <li>${t('s8_insight2')} <span class="citation-inline">(Grant et al., 1996)</span></li>
+                            <li>${t('s8_insight3')} <span class="citation-inline">— Rudge (2005: 250)</span></li>
+                        </ul>
+                    </div>
+                    
+                    <div class="warning-box" style="margin-top: 15px;">
+                        <h4>${t('s8_scienceTitle')}</h4>
+                        <p style="font-size: 0.9rem; line-height: 1.6;">
+                            ${t('s8_scienceText')}<br>
+                            <span class="citation-inline">— Rudge (2005: 263)</span>
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="references">
+                    <h3>${t('s8_refTitle')}</h3>
+                    <ol>
+                        <li>Kettlewell, H. B. D. (1955). Selection experiments on industrial melanism in the Lepidoptera. <em>Heredity</em>, 9(3), 323-342.</li>
+                        <li>Kettlewell, H. B. D. (1956). Further selection experiments on industrial melanism in the Lepidoptera. <em>Heredity</em>, 10(3), 287-301.</li>
+                        <li>Majerus, M. E. N. (1998). <em>Melanism: Evolution in action</em>. Oxford University Press.</li>
+                        <li>Rudge, D. W. (2005). Did Kettlewell commit fraud? Re-examining the evidence. <em>Public Understanding of Science</em>, 14(3), 249-268.</li>
+                        <li>Rudge, D. W. (2006). Myths about moths: A study in contrasts. <em>Endeavour</em>, 30(1), 19-23.</li>
+                        <li>Cook, L. M. (2003). The rise and fall of the Carbonaria form of the peppered moth. <em>Quarterly Review of Biology</em>, 78(4), 399-417.</li>
+                        <li>Berry, R. J. (1990). Industrial melanism and peppered moths. <em>Biological Journal of the Linnean Society</em>, 39, 301-322.</li>
+                        <li>Grant, B. S., Owen, D. F., & Clarke, C. A. (1996). Parallel rise and fall of melanic peppered moths in America and Britain. <em>Journal of Heredity</em>, 87, 351-357.</li>
+                    </ol>
+                </div>
+                
+                <div style="text-align: center; margin-top: 20px;">
+                    <button class="btn" onclick="restartGame()">${t('s8_restart')}</button>
+                </div>
+            `;
+            
+            summary.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function restartGame() {
+            state.currentStep = 1;
+            state.usedCulturedMoths = false;
+            state.mothsCaught = 0;
+            state.lightCaught = 0;
+            state.darkCaught = 0;
+            state.aviaryResults = { polluted: { lightCaught: 0, darkCaught: 0 }, clean: { lightCaught: 0, darkCaught: 0 } };
+            state.aviaryPhase = 'polluted';
+            state.releasedMoths = { light: 0, dark: 0 };
+            state.recapturedMoths = { light: 0, dark: 0 };
+            state.logEntries = [];
+            renderLog();
+            updateProgress();
+            renderStep();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Initialize
+        initProgress();
+        renderStep();
+
+        // Theme switcher
+        function setTheme(theme) {
+            if (theme === 'dark') {
+                document.documentElement.removeAttribute('data-theme');
+            } else {
+                document.documentElement.setAttribute('data-theme', theme);
+            }
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.classList.contains(theme));
+            });
+            localStorage.setItem('kettlewell-theme', theme);
+        }
+
+        // Load saved theme
+        const savedTheme = localStorage.getItem('kettlewell-theme') || 'dark';
+        setTheme(savedTheme);
+    </script>
+</body>
+</html>
